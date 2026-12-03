@@ -9,7 +9,7 @@ st.set_page_config(
     layout="wide",
 )
 
-# Datos iniciales precargados según la planilla de la foto (Jueves 03/12/26)
+# Datos iniciales precargados según la planilla de referencia
 DATOS_INICIALES = {
     1: {"estado": "Ocupado", "hab": "1414", "pax": 2, "snack": "Pendiente", "nota": ""},
     2: {"estado": "Ocupado", "hab": "412", "pax": 3, "snack": "Pendiente", "nota": ""},
@@ -82,11 +82,12 @@ col_l3.markdown("🔴 **Ocupado (Hab / Pax / Snack)**")
 
 st.divider()
 
+
 # Función para renderizar cada puesto (Toldo o Mesa) con estilo planilla
 def renderizar_puesto(clave, icono):
     info = st.session_state.ubicaciones[clave]
     es_seleccionado = st.session_state.seleccionado == clave
-    tiene_nota = bool(info.get("nota", "").strip())
+    tiene_nota = bool(str(info.get("nota", "")).strip())
     icono_nota = " 📝" if tiene_nota else ""
 
     if es_seleccionado:
@@ -113,34 +114,5 @@ def renderizar_puesto(clave, icono):
         st.session_state.seleccionado = clave
         st.rerun()
 
-# Layout principal: Mapa a la izquierda, Panel de registro/edición a la derecha
-col_mapa, col_form = st.columns([2.5, 1], gap="large")
 
-with col_mapa:
-    # --- SECCIÓN 1: 25 TOLDOS ---
-    st.markdown(
-        """
-        <div style='background-color: #0077b6; color: white; text-align: center; 
-        padding: 10px; border-radius: 8px; margin-bottom: 18px; font-weight: bold; letter-spacing: 2px;'>
-            🌊 ÁREA DE PLAYA - 25 TOLDOS (4 Puestos c/u) 🌊
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    for fila in range(5):
-        cols = st.columns(5)
-        for col in range(5):
-            num_toldo = col * 5 + fila + 1
-            with cols[col]:
-                renderizar_puesto(f"Toldo {num_toldo}", "⛱️")
-
-    st.write("")
-    st.divider()
-
-    # --- SECCIÓN 2: ÁREA DEL RESTAURANTE (4 Mesas de 4 puestos) ---
-    st.markdown(
-        """
-        <div style='background-color: #b45309; color: white; text-align: center; 
-        padding: 10px; border-radius: 8px; margin-bottom: 18px; font-weight: bold; letter-spacing: 2px;'>
-            🍽️ ÁREA DEL RESTAURANTE -
+# Layout principal: Mapa a
