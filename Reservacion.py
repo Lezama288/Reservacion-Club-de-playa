@@ -11,14 +11,14 @@ st.set_page_config(
 
 # Datos iniciales precargados según la planilla de la foto (Jueves 03/12/26)
 DATOS_INICIALES = {
-    1: {"estado": "Ocupado", "hab": "1414", "pax": 2, "snack": "Pendiente"},
-    2: {"estado": "Ocupado", "hab": "412", "pax": 3, "snack": "Pendiente"},
-    3: {"estado": "Ocupado", "hab": "1314", "pax": 3, "snack": "Pendiente"},
-    4: {"estado": "Ocupado", "hab": "1502", "pax": 2, "snack": "Pendiente"},
-    5: {"estado": "Ocupado", "hab": "305", "pax": 2, "snack": "Pendiente"},
-    6: {"estado": "Ocupado", "hab": "1512", "pax": 2, "snack": "Pendiente"},
-    7: {"estado": "Ocupado", "hab": "1310", "pax": 2, "snack": "Pendiente"},
-    8: {"estado": "Ocupado", "hab": "1311", "pax": 2, "snack": "Pendiente"},
+    1: {"estado": "Ocupado", "hab": "1414", "pax": 2, "snack": "Pendiente", "nota": ""},
+    2: {"estado": "Ocupado", "hab": "412", "pax": 3, "snack": "Pendiente", "nota": ""},
+    3: {"estado": "Ocupado", "hab": "1314", "pax": 3, "snack": "Pendiente", "nota": ""},
+    4: {"estado": "Ocupado", "hab": "1502", "pax": 2, "snack": "Pendiente", "nota": ""},
+    5: {"estado": "Ocupado", "hab": "305", "pax": 2, "snack": "Pendiente", "nota": ""},
+    6: {"estado": "Ocupado", "hab": "1512", "pax": 2, "snack": "Pendiente", "nota": ""},
+    7: {"estado": "Ocupado", "hab": "1310", "pax": 2, "snack": "Pendiente", "nota": ""},
+    8: {"estado": "Ocupado", "hab": "1311", "pax": "2", "snack": "Pendiente", "nota": ""},
 }
 
 # Inicializar estado de sesión
@@ -41,6 +41,7 @@ if "ubicaciones" not in st.session_state:
                 "hab": "",
                 "pax": 0,
                 "snack": "Pendiente",
+                "nota": "",
             }
     # 4 Mesas de 4 puestos en el Restaurante
     for m in range(1, 5):
@@ -52,6 +53,7 @@ if "ubicaciones" not in st.session_state:
             "hab": "",
             "pax": 0,
             "snack": "Pendiente",
+            "nota": "",
         }
 
 if "seleccionado" not in st.session_state:
@@ -77,20 +79,22 @@ st.divider()
 def renderizar_puesto(clave, icono):
     info = st.session_state.ubicaciones[clave]
     es_seleccionado = st.session_state.seleccionado == clave
+    tiene_nota = bool(info.get("nota", "").strip())
+    icono_nota = " 📝" if tiene_nota else ""
 
     if es_seleccionado:
-        etiqueta = f"🟡 {icono} {clave}\n[Editando...]"
+        etiqueta = f"🟡 {icono} {clave}{icono_nota}\n[Editando...]"
         tipo_btn = "primary"
     elif info["estado"] == "Ocupado":
         snack_tag = "✅" if info["snack"] == "Entregado" else "⏳"
         etiqueta = (
-            f"🔴 {icono} {clave}\n"
+            f"🔴 {icono} {clave}{icono_nota}\n"
             f"Hab: {info['hab']} | Pax: {info['pax']}/4\n"
             f"Snack: {snack_tag} {info['snack']}"
         )
         tipo_btn = "secondary"
     else:
-        etiqueta = f"🟢 {icono} {clave}\nHab: --- | Pax: 0/4\nSnack: ---"
+        etiqueta = f"🟢 {icono} {clave}{icono_nota}\nHab: --- | Pax: 0/4\nSnack: ---"
         tipo_btn = "secondary"
 
     if st.button(
@@ -106,7 +110,7 @@ def renderizar_puesto(clave, icono):
 col_mapa, col_form = st.columns([2.5, 1], gap="large")
 
 with col_mapa:
-    # --- SECCIÓN 1: 25 TOLDOS (Distribución vertical 1-5, 6-10, 11-15, 16-20, 21-25 como en la hoja) ---
+    # --- SECCIÓN 1: 25 TOLDOS ---
     st.markdown(
         """
         <div style='background-color: #0077b6; color: white; text-align: center; 
@@ -117,7 +121,6 @@ with col_mapa:
         unsafe_allow_html=True,
     )
 
-    # 5 filas x 5 columnas ordenadas verticalmente por columna (1-5, 6-10, etc.)
     for fila in range(5):
         cols = st.columns(5)
         for col in range(5):
@@ -155,14 +158,15 @@ with col_form:
         with st.form("form_planilla"):
             hab = st.text_input(
                 "Número de Habitación (Hab):",
-                value=datos_actuales["hab"],
+                value=str(datos_actuales["hab"]),
                 placeholder="Ej. 1414",
             )
+            pax_actual = int(datos_actuales["pax"]) if datos_actuales["pax"] else 2
             pax = st.number_input(
                 "Cantidad de Personas (Pax - Máx. 4):",
                 min_value=1,
                 max_value=4,
-                value=datos_actuales["pax"] if datos_actuales["pax"] > 0 else 2,
+                value=pax_actual,
                 step=1,
             )
             snack = st.selectbox(
@@ -173,6 +177,12 @@ with col_form:
                     if datos_actuales["snack"] in ["Pendiente", "Entregado", "No aplica"]
                     else "Pendiente"
                 ),
+            )
+            nota = st.text_area(
+                "Notas / Observaciones:",
+                value=datos_actuales.get("nota", ""),
+                placeholder="Ej. Cumpleaños, silla adicional, alergia, preferencia...",
+                height=80,
             )
 
             guardar = st.form_submit_button("✅ Guardar en Planilla", use_container_width=True)
@@ -185,6 +195,7 @@ with col_form:
                     st.session_state.ubicaciones[clave]["hab"] = hab.strip()
                     st.session_state.ubicaciones[clave]["pax"] = pax
                     st.session_state.ubicaciones[clave]["snack"] = snack
+                    st.session_state.ubicaciones[clave]["nota"] = nota.strip()
                     st.session_state.seleccionado = None
                     st.rerun()
 
@@ -196,6 +207,7 @@ with col_form:
                     st.session_state.ubicaciones[clave]["hab"] = ""
                     st.session_state.ubicaciones[clave]["pax"] = 0
                     st.session_state.ubicaciones[clave]["snack"] = "Pendiente"
+                    st.session_state.ubicaciones[clave]["nota"] = ""
                     st.session_state.seleccionado = None
                     st.rerun()
         with col_acc2:
@@ -203,7 +215,7 @@ with col_form:
                 st.session_state.seleccionado = None
                 st.rerun()
     else:
-        st.write("👈 Haga clic sobre cualquier **Toldo** o **Mesa** (libre u ocupado) para asignar habitación, pax o marcar el snack.")
+        st.write("👈 Haga clic sobre cualquier **Toldo** o **Mesa** para registrar habitación, pax, snack o notas.")
 
     st.divider()
 
@@ -216,7 +228,7 @@ with col_form:
         1 for v in st.session_state.ubicaciones.values()
         if v["tipo"] == "Mesa Restaurante" and v["estado"] == "Ocupado"
     )
-    total_pax = sum(v["pax"] for v in st.session_state.ubicaciones.values())
+    total_pax = sum(int(v["pax"]) for v in st.session_state.ubicaciones.values())
     snacks_pendientes = sum(
         1 for v in st.session_state.ubicaciones.values()
         if v["estado"] == "Ocupado" and v["snack"] == "Pendiente"
@@ -242,6 +254,7 @@ with st.expander("📊 Ver Reporte Consolidado del Turno y Exportar"):
             "Hab": v["hab"],
             "Pax": v["pax"],
             "Snack": v["snack"],
+            "Notas": v.get("nota", ""),
         }
         for k, v in st.session_state.ubicaciones.items()
         if v["estado"] == "Ocupado"
