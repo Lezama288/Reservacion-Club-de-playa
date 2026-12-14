@@ -9,6 +9,43 @@ st.set_page_config(
     layout="wide",
 )
 
+# Usuarios y roles configurados
+USUARIOS = {
+    "admin": {"password": "123", "rol": "admin", "nombre": "Administrador"},
+    "operador": {"password": "123", "rol": "solo_anadir", "nombre": "Operador de Registro"},
+}
+
+if "usuario_actual" not in st.session_state:
+    st.session_state.usuario_actual = None
+
+# Pantalla de inicio de sesión
+if st.session_state.usuario_actual is None:
+    st.title("🏖️ Reservaciones Club de Playa Isla Blanca")
+    st.subheader("Inicio de Sesión")
+
+    with st.form("form_login"):
+        usuario_input = st.text_input("Usuario").strip().lower()
+        password_input = st.text_input("Contraseña", type="password")
+        ingresar = st.form_submit_button("Ingresar", use_container_width=True)
+
+        if ingresar:
+            cred = USUARIOS.get(usuario_input)
+            if cred and cred["password"] == password_input:
+                st.session_state.usuario_actual = {
+                    "username": usuario_input,
+                    "rol": cred["rol"],
+                    "nombre": cred["nombre"],
+                }
+                st.rerun()
+            else:
+                st.error("Usuario o contraseña incorrectos.")
+
+    st.caption("Usuarios de prueba: `admin` / `123` (control total) y `operador` / `123` (solo añadir en puestos disponibles).")
+    st.stop()
+
+rol_actual = st.session_state.usuario_actual["rol"]
+es_admin = rol_actual == "admin"
+
 # Datos iniciales precargados según la planilla de referencia
 DATOS_INICIALES = {
     1: {"estado": "Ocupado", "hab": "1414", "pax": 2, "snack": "Pendiente", "nota": ""},
@@ -59,8 +96,8 @@ if "ubicaciones" not in st.session_state:
 if "seleccionado" not in st.session_state:
     st.session_state.seleccionado = None
 
-# Encabezado tipo planilla Club de Playa Isla Blanca
-col_titulo, col_fecha, col_turno = st.columns([2.2, 1, 1.2])
+# Barra superior con información de sesión y cierre
+col_titulo, col_fecha, col_turno, col_sesion = st.columns([2.0, 1.0, 1.1, 1.1])
 with col_titulo:
     st.title("🏖️ Reservaciones Club de Playa Isla Blanca")
 with col_fecha:
@@ -74,6 +111,12 @@ with col_turno:
             "10:45 am - 4:00 pm",
         ],
     )
+with col_sesion:
+    st.write(f"**Usuario:** {st.session_state.usuario_actual['nombre']}")
+    if st.button("Cerrar sesión", use_container_width=True):
+        st.session_state.usuario_actual = None
+        st.session_state.seleccionado = None
+        st.rerun()
 
 col_l1, col_l2, col_l3 = st.columns(3)
 col_l1.markdown("🟢 **Disponible (4 puestos)**")
@@ -91,7 +134,7 @@ def renderizar_puesto(clave, icono):
     icono_nota = " 📝" if tiene_nota else ""
 
     if es_seleccionado:
-        etiqueta = f"🟡 {icono} {clave}{icono_nota}\n[Editando...]"
+        etiqueta = f"🟡 {icono} {clave}{icono_nota}\n[Consultando/Editando...]"
         tipo_btn = "primary"
     elif info["estado"] == "Ocupado":
         snack_tag = "✅" if info["snack"] == "Entregado" else "⏳"
@@ -162,13 +205,23 @@ with col_form:
     if st.session_state.seleccionado is not None:
         clave = st.session_state.seleccionado
         datos_actuales = st.session_state.ubicaciones[clave]
-        st.info(f"Editando: **{clave}** ({datos_actuales['tipo']})")
+        esta_ocupado = datos_actuales["estado"] == "Ocupado"
+        puede_guardar = es_admin or (not esta_ocupado)
+
+        st.info(f"Puesto: **{clave}** ({datos_actuales['tipo']}) — Estado: **{datos_actuales['estado']}**")
+
+        if not puede_guardar:
+            st.warning(
+                "Este puesto ya está ocupado. Su perfil solo permite añadir información en puestos disponibles; "
+                "no puede modificar ni liberar registros ya guardados."
+            )
 
         with st.form("form_planilla"):
             hab = st.text_input(
                 "Número de Habitación (Hab):",
                 value=str(datos_actuales["hab"]),
                 placeholder="Ej. 1414",
+                disabled=not puede_guardar,
             )
             pax_actual = int(datos_actuales["pax"]) if datos_actuales["pax"] else 2
             pax = st.number_input(
@@ -177,6 +230,7 @@ with col_form:
                 max_value=4,
                 value=pax_actual,
                 step=1,
+                disabled=not puede_guardar,
             )
             snack = st.selectbox(
                 "Control de Snack:",
@@ -186,17 +240,23 @@ with col_form:
                     if datos_actuales["snack"] in ["Pendiente", "Entregado", "No aplica"]
                     else "Pendiente"
                 ),
+                disabled=not puede_guardar,
             )
             nota = st.text_area(
                 "Notas / Observaciones:",
                 value=str(datos_actuales.get("nota", "")),
                 placeholder="Ej. Cumpleaños, silla adicional, alergia, preferencia...",
                 height=80,
+                disabled=not puede_guardar,
             )
 
-            guardar = st.form_submit_button("✅ Guardar en Planilla", use_container_width=True)
+            guardar = st.form_submit_button(
+                "✅ Guardar en Planilla",
+                use_container_width=True,
+                disabled=not puede_guardar,
+            )
 
-            if guardar:
+            if guardar and puede_guardar:
                 if hab.strip() == "":
                     st.error("Debe indicar el número de habitación (Hab).")
                 else:
@@ -210,7 +270,7 @@ with col_form:
 
         col_acc1, col_acc2 = st.columns(2)
         with col_acc1:
-            if datos_actuales["estado"] == "Ocupado":
+            if esta_ocupado and es_admin:
                 if st.button("🗑️ Liberar Puesto", use_container_width=True):
                     st.session_state.ubicaciones[clave]["estado"] = "Disponible"
                     st.session_state.ubicaciones[clave]["hab"] = ""
@@ -224,7 +284,7 @@ with col_form:
                 st.session_state.seleccionado = None
                 st.rerun()
     else:
-        st.write("👈 Haga clic sobre cualquier **Toldo** o **Mesa** para registrar habitación, pax, snack o notas.")
+        st.write("👈 Haga clic sobre cualquier **Toldo** o **Mesa** para consultar o registrar información.")
 
     st.divider()
 
