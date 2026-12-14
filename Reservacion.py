@@ -11,8 +11,8 @@ st.set_page_config(
 
 # Usuarios y roles configurados
 USUARIOS = {
-    "admin": {"password": "123", "rol": "admin", "nombre": "Administrador"},
-    "operador": {"password": "123", "rol": "solo_anadir", "nombre": "Operador de Registro"},
+    "guestservice": {"password": "123", "rol": "admin", "nombre": "Administrador"},
+    "recepcion": {"password": "recepcion123", "rol": "solo_anadir", "nombre": "Operador de Registro"},
 }
 
 if "usuario_actual" not in st.session_state:
@@ -40,7 +40,7 @@ if st.session_state.usuario_actual is None:
             else:
                 st.error("Usuario o contraseña incorrectos.")
 
-    st.caption("Usuarios de prueba: `admin` / `123` (control total) y `operador` / `123` (solo añadir en puestos disponibles).")
+    st.caption("Usuarios de prueba: `GuestService` / `123` (control total) y `Recepcion` / `recepcion123` (solo añadir en puestos disponibles).")
     st.stop()
 
 rol_actual = st.session_state.usuario_actual["rol"]
